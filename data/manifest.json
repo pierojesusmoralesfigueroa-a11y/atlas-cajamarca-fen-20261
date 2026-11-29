@@ -1,0 +1,32 @@
+{
+  "nombre": "Atlas geográfico interactivo de Cajamarca",
+  "version": "1.1",
+  "fecha": "2026-11-29",
+  "capas": {
+    "provincias": 13,
+    "vulnerabilidad": 127,
+    "distritos": 127,
+    "vias_nacionales": 401,
+    "vias_departamentales": 90,
+    "vias_vecinales": 7544,
+    "agricultura": 152,
+    "mineria": 2435,
+    "capitales": 127,
+    "centros_poblados": 8948,
+    "rios": 221,
+    "inundacion_fuente": 118473,
+    "movimientos_fuente": 141272,
+    "isoyetas": 31,
+    "ppt_raster_cajamarca": "PPT_CAJ_2017_UTM.tif",
+    "anomalias_raster_cajamarca": "ANOMALIA_2017_UTM.tif"
+  },
+  "fuente_drive": "https://drive.google.com/drive/u/0/folders/13sYZJj0jdl2fPU_W8MTx77-pNhJ4Q66P",
+  "resolucion_web_peligros_m": 180,
+  "notas": [
+    "Los mapas de precipitación y anomalías incorporan capas georreferenciadas creadas de los TIFF de 2017 de 03_RESULTADOS_SIG",
+    "El archivo NetCDF PISCOp_m.nc de 56,5 MB fue verificado en 01_ORIGINALES/PRECIPITACION_PISCO; no se incluye en el sitio web",
+    "Los colores se renderizan con remuestreo bilineal para visualización: la resolución del PISCOp original es 0,1°",
+    "Capas de susceptibilidad derivadas de las versiones depuradas de Default.gdb",
+    "Vulnerabilidad no es riesgo territorial"
+  ]
+}

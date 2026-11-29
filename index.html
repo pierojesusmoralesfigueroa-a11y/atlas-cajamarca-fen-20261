@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Atlas geográfico interactivo de Cajamarca: población, conectividad, actividades productivas, vulnerabilidad, precipitación y susceptibilidad a peligros." />
+  <meta name="theme-color" content="#0b2e48" />
+  <title>Atlas Geográfico Interactivo de Cajamarca | UNMSM</title>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyo6IYB2qz0+yuNw=" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brandmark">UNMSM<span>◆</span></div><div><div class="eyebrow">ESCUELA PROFESIONAL DE INGENIERÍA GEOGRÁFICA</div><div class="brandname">Atlas de Cajamarca</div><div class="brandmeta">Geografía Humana · 2026-II</div></div></div>
+      <div class="side-scroll">
+        <div class="nav-title">EXPLORAR EL TERRITORIO</div>
+        <nav class="mapnav" id="mapnav" aria-label="Mapas temáticos"></nav>
+        <div class="panel" id="toolbox">
+          <div class="panel-title">Capas complementarias</div>
+          <div class="toggles" id="toggles"></div>
+          <div class="panel-title muted-title">Fondo cartográfico</div>
+          <select id="basemap-select" aria-label="Elegir mapa base">
+            <option value="light">Cartografía clara</option>
+            <option value="osm">OpenStreetMap</option>
+            <option value="sat">Imagen satelital</option>
+          </select>
+          <div class="opacity-wrap" id="opacity-wrap"><label for="opacity">Opacidad de la capa temática <strong id="opacity-number">90 %</strong></label><input type="range" min="35" max="100" value="90" id="opacity" /></div>
+        </div>
+        <div class="method"><div class="method-title">CRITERIO CARTOGRÁFICO</div><p id="method-text">Capas preparadas con fuentes institucionales y SIG. Haz clic sobre los polígonos para ver sus atributos.</p></div>
+      </div>
+      <div class="sidebar-footer"><span class="live-dot"></span> Datos del proyecto en Google Drive · visor estático para GitHub Pages</div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div class="top-left"><button id="menu-toggle" class="icon-btn mobile-only" aria-label="Abrir menú">☰</button><div><div class="top-overline">ATLAS GEOGRÁFICO · CAJAMARCA, PERÚ</div><h1 id="viewtitle">Ubicación y distribución poblacional</h1><p id="viewsubtitle">Provincias, densidad de población y centros poblados</p></div></div>
+        <div class="header-actions"><button class="action" id="source-btn" title="Abrir la lámina cartográfica"><span class="glyph">▧</span><span class="hide-mobile">Ver lámina</span></button><button class="action" id="download-btn" title="Descargar capa GeoJSON"><span class="glyph">↓</span><span class="hide-mobile">Descargar capa</span></button><button class="action primary" id="reset-btn" title="Volver a Cajamarca"><span class="glyph">⌖</span> <span class="hide-mobile">Centrar</span></button></div>
+      </header>
+      <div class="atlas-body">
+        <section class="map-column">
+          <div class="map-wrap">
+            <div id="map" role="application" aria-label="Mapa interactivo de Cajamarca"></div>
+            <div class="map-top-chip"><span class="chip-dot"></span><span id="map-chip">Mapa 01 · Población</span></div>
+            <div class="map-tools"><button id="zoomplus" aria-label="Acercar">＋</button><button id="zoomminus" aria-label="Alejar">－</button><button id="full-btn" aria-label="Pantalla completa">⛶</button></div>
+            <div class="map-status" id="map-status">Selecciona una provincia para consultar sus indicadores.</div>
+            <div class="locator-inset" title="Localización del departamento de Cajamarca en el Perú"><img src="assets/localizacion_peru.webp" alt="Cajamarca resaltada en el mapa del Perú" /><span>UBICACIÓN NACIONAL</span></div>
+            <div class="map-footer-note">WGS 84 · Visualización en EPSG:4326 / Web Mercator · Datos de análisis EPSG:32717</div>
+          </div>
+          <div class="bottom-story"><div class="story-tag">LECTURA TERRITORIAL</div><div class="story-copy" id="story">Explora la distribución de la población y la densidad entre las trece provincias de Cajamarca.</div><div class="story-actions"><button id="open-sheet">Ver mapa original ↗</button><button id="clear-selection">Limpiar selección</button></div></div>
+        </section>
+        <aside class="inspector">
+          <section class="info-panel"><div class="section-head"><span>INDICADORES DEL MAPA</span><span class="section-dot"></span></div><div class="key-metrics" id="metrics"></div></section>
+          <section class="info-panel"><div class="section-head"><span>LEYENDA TEMÁTICA</span><span>⌗</span></div><div id="legend"></div></section>
+          <section class="info-panel search-panel"><div class="section-head"><span>BUSCADOR TERRITORIAL</span><span>⌕</span></div><input type="search" id="search" placeholder="Provincia o distrito…" autocomplete="off" /><div id="search-results"></div></section>
+          <section class="info-panel"><div class="section-head"><span>FUENTES Y ALCANCE</span><span>ⓘ</span></div><p id="sources"></p><a class="original-link" id="drive-link" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/u/0/folders/13sYZJj0jdl2fPU_W8MTx77-pNhJ4Q66P">Consultar carpeta de capas SIG en Drive ↗</a></section>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-label="Lámina cartográfica original">
+    <div class="modal-backdrop" id="modal-backdrop"></div><div class="modal-content"><div class="modal-header"><div><div class="eyebrow">LÁMINA CARTOGRÁFICA ORIGINAL</div><strong id="modal-title">Mapa de Cajamarca</strong></div><div><a id="pdf-link" target="_blank" rel="noopener" class="modal-pdf" href="#">Abrir PDF original ↗</a><button id="modal-close" aria-label="Cerrar">×</button></div></div><div class="image-scroller"><img id="modal-img" alt="Lámina cartográfica de Cajamarca" /></div></div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
