@@ -35,6 +35,8 @@ const tiles={
  sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:18})
 };
 baseVisible=tiles.light.addTo(map);
+// Escala gráfica métrica para consultas cartográficas.
+L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:100}).addTo(map);
 const renderer=L.canvas({padding:.25});
 let departmentBounds=L.latLngBounds([[-8.86,-79.90],[-5.02,-77.43]]);
 const addLayer=(layer)=>{if(layer){layer.addTo(map);currentLayers.push(layer);}return layer;};
@@ -60,7 +62,8 @@ function updateHeader(mode){const cfg=modes[mode];$$('#viewtitle').textContent=c
 function sourceSheet(){const sheet=sheetAssets[modes[current].sheet];$$('#modal-title').textContent=sheet.title;$$('#modal-img').src=sheet.img;const p=$$('#pdf-link');p.style.display=sheet.pdf?'inline-block':'none';p.href=sheet.pdf||'#';$$('#modal').classList.add('open');$$('#modal').setAttribute('aria-hidden','false');}
 function closeSheet(){$$('#modal').classList.remove('open');$$('#modal').setAttribute('aria-hidden','true');}
 function applyProvinceLabels(layer){layer.eachLayer(l=>{const name=l.feature?.properties?.PROVINCIA_SIG||'';if(name){l.bindTooltip(name,{permanent:true,direction:'center',className:'region-label',opacity:.9});}})}
-async function makeProvince(mode){const d=await fetchData('provincias');let fill=mode==='m01';const layer=L.geoJSON(d,{renderer,style:(feature)=>({color:'#415c6b',weight:fill?.9:1,opacity:fill?.55:.6,fillColor:fill?densityColor(getDensity(feature.properties)):'#ffffff',fillOpacity:fill?.84:0,interactive:fill}),onEachFeature:(feature,l)=>{if(fill){const p=feature.properties;l.bindPopup(popup(p.PROVINCIA_SIG,[['Población',fmt(p.pob_total)],['Densidad',`${fmt(p.densidad_hab_km2,2)} hab/km²`],['Pobreza estimada',`${fmt(p.pobreza_est_2022,2)} %`],['Área',`${fmt(p.area_km2,2)} km²`]]));l.on('mouseover',()=>l.setStyle({weight:2.2,color:'#063f67'}));l.on('mouseout',()=>l.setStyle({weight:.9,color:'#415c6b'}));}}}); if(fill)applyProvinceLabels(layer);return layer;}
+async function makeProvince(mode){const d=await fetchData('provincias');let fill=mode==='m01';const layer=L.geoJSON(d,{renderer,style:(feature)=>({color:'#415c6b',weight:fill?.9:1,opacity:fill?.55:.6,fillColor:fill?densityColor(getDensity(feature.properties)):'#ffffff',fillOpacity:fill?.84:0,interactive:fill}),onEachFeature:(feature,l)=>{if(fill){const p=feature.properties;l.bindPopup(popup(p.PROVINCIA_SIG,[['Población',fmt(p.pob_total)],['Densidad',`${fmt(p.densidad_hab_km2,2)} hab/km²`],['Pobreza estimada',`${fmt(p.pobreza_est_2022,2)} %`],['Área',`${fmt(p.area_km2,2)} km²`]]));l.on('mouseover',()=>l.setStyle({weight:2.2,color:'#063f67'}));l.on('mouseout',()=>l.setStyle({weight:.9,color:'#415c6b'}));}}}); // Las provincias también deben identificarse en los mapas climáticos y de peligros.
+applyProvinceLabels(layer);return layer;}
 async function makeVuln(emphasis=true){const d=await fetchData('vulnerabilidad');return L.geoJSON(d,{renderer,style:(f)=>({color:emphasis?'#806c56':'#6b315d',weight:emphasis?.5:1.2,opacity:emphasis?.7:.95,fillColor:vulnColors[f.properties.VULN_CLASE]||'#ccc',fillOpacity:emphasis?.8:.07}),onEachFeature:(f,l)=>{const p=f.properties;l.bindPopup(popup(p.DISTRITO,[['Provincia',p.PROVINCIA],['Vulnerabilidad',p.VULN_CLASE],['Índice IVSE',fmt(p.IVSE_SCORE,3)],['Paredes precarias',`${fmt(p.PCT_PARED_PREC,1)} %`],['Sin agua',`${fmt(p.PCT_SIN_AGUA,1)} %`],['Sin desagüe',`${fmt(p.PCT_SIN_DESAGUE,1)} %`]]));}});}
 function miningClass(p){let s=String(p.D_ESTADO||'').toLowerCase();return s.includes('cantera')?'cantera':s.includes('trámite')?'tramite':s.includes('titulado')||s.includes('titulada')?'titulado':s.includes('relaves')||s.includes('beneficio')?'beneficio':'otro'}
 const miningColor={cantera:'#efcc6b',tramite:'#b8d681',titulado:'#766eb6',beneficio:'#d43173',otro:'#bdc6ce'};
@@ -115,7 +118,9 @@ async function showMode(mode,rebuildToggles=true){if(!modes[mode])return;const i
  if(mode==='m03'){addLayer(await makeVuln(true));if(overlayVis.provincias)addLayer(await makeProvince('ref'));if(overlayVis.capitales)addLayer(await makeCapitals(true));}
  if(mode.startsWith('m04')){await setClimate(mode);if(overlayVis.provincias)addLayer(await makeProvince('ref'));if(overlayVis.isoyetas)addLayer(await makeIsohyets());if(overlayVis.rios)addLayer(await makeRivers());if(overlayVis.capitales)addLayer(await makeCapitals(true));}
  if(mode.startsWith('m05')){await setHazard(mode);if(overlayVis.rios)addLayer(await makeRivers());if(overlayVis.vuln)addLayer(await makeVuln(false));if(overlayVis.provincias)addLayer(await makeProvince('ref'));}
- addLayer(boundaryLayer);if(id!==switchId){clearLayers();return;}if(mode.startsWith('m04'))addReferenceLink(mode);
+ addLayer(boundaryLayer);if(id!==switchId){clearLayers();return;}
+// La antigua miniatura A3 flotante ocultaba una gran parte de Cajamarca.
+// La lámina se abre desde los botones visibles fuera del área cartográfica.
  $$ ('#map-status').classList.remove('loading');$$('#map-status').textContent=mode.startsWith('m05')?'Haz clic sobre una zona coloreada para consultar su categoría de susceptibilidad.':mode.startsWith('m04')?'Haz clic sobre Cajamarca para consultar el valor climático estimado en esa ubicación.':'Haz clic sobre las entidades para consultar sus atributos.';
  map.invalidateSize();
  }catch(error){console.error(error);$$('#map-status').textContent='No se pudo cargar una capa. Abre el sitio mediante un servidor web o GitHub Pages.';}
