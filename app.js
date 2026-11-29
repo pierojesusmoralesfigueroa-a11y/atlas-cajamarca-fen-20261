@@ -30,14 +30,33 @@ const fetchData=(name)=>cache[name]||(cache[name]=fetch(`data/${name}.geojson`).
 const fetchHaz=(name)=>Promise.all([fetch(`data/${name}.json`).then(r=>r.json()),new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se cargó capa ráster'));img.src=`data/${name}.png`;})]);
 const map=L.map('map',{preferCanvas:true,zoomControl:false,scrollWheelZoom:true,attributionControl:true}).setView([-7.12,-78.68],8);
 const tiles={
+ local:L.layerGroup(),
  light:L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',attribution:'© OpenStreetMap © CARTO',maxZoom:19}),
  osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}),
  sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:18})
 };
-baseVisible=tiles.light.addTo(map);
+// Base local sin terceros: evita los mosaicos incompletos de OpenStreetMap.
+baseVisible=tiles.local.addTo(map);
+map.createPane('rasterPane');
+map.getPane('rasterPane').style.zIndex = 350;
+map.getPane('rasterPane').style.pointerEvents = 'none';
+let basemapErrors=0;
+for (const name of ['light','osm','sat']) {
+  tiles[name].on('tileerror',()=>{
+    if (baseVisible!==tiles[name])return;
+    if(++basemapErrors>=2){
+      map.removeLayer(baseVisible);
+      baseVisible=tiles.local.addTo(map);
+      document.getElementById('basemap-select').value='local';
+      document.getElementById('map-status').textContent='Fondo externo no disponible. Se activó la base local; los datos SIG siguen visibles.';
+    }
+  });
+}
+
 // Escala gráfica métrica para consultas cartográficas.
 L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:100}).addTo(map);
 const renderer=L.canvas({padding:.25});
+const outlineRenderer=L.svg({padding:.3});
 let departmentBounds=L.latLngBounds([[-8.86,-79.90],[-5.02,-77.43]]);
 const addLayer=(layer)=>{if(layer){layer.addTo(map);currentLayers.push(layer);}return layer;};
 const clearLayers=()=>{currentLayers.forEach(l=>{try{if(l instanceof L.Control)map.removeControl(l);else map.removeLayer(l)}catch(e){console.warn('No se retiró capa',e)}});currentLayers=[];activeHazard=null;activeHazMeta=null;activeHazCanvas=null;activeClimateOverlay=null;activeClimateGrid=null;capitalLayer=null;selection=null;};
@@ -62,7 +81,7 @@ function updateHeader(mode){const cfg=modes[mode];$$('#viewtitle').textContent=c
 function sourceSheet(){const sheet=sheetAssets[modes[current].sheet];$$('#modal-title').textContent=sheet.title;$$('#modal-img').src=sheet.img;const p=$$('#pdf-link');p.style.display=sheet.pdf?'inline-block':'none';p.href=sheet.pdf||'#';$$('#modal').classList.add('open');$$('#modal').setAttribute('aria-hidden','false');}
 function closeSheet(){$$('#modal').classList.remove('open');$$('#modal').setAttribute('aria-hidden','true');}
 function applyProvinceLabels(layer){layer.eachLayer(l=>{const name=l.feature?.properties?.PROVINCIA_SIG||'';if(name){l.bindTooltip(name,{permanent:true,direction:'center',className:'region-label',opacity:.9});}})}
-async function makeProvince(mode){const d=await fetchData('provincias');let fill=mode==='m01';const layer=L.geoJSON(d,{renderer,style:(feature)=>({color:'#415c6b',weight:fill?.9:1,opacity:fill?.55:.6,fillColor:fill?densityColor(getDensity(feature.properties)):'#ffffff',fillOpacity:fill?.84:0,interactive:fill}),onEachFeature:(feature,l)=>{if(fill){const p=feature.properties;l.bindPopup(popup(p.PROVINCIA_SIG,[['Población',fmt(p.pob_total)],['Densidad',`${fmt(p.densidad_hab_km2,2)} hab/km²`],['Pobreza estimada',`${fmt(p.pobreza_est_2022,2)} %`],['Área',`${fmt(p.area_km2,2)} km²`]]));l.on('mouseover',()=>l.setStyle({weight:2.2,color:'#063f67'}));l.on('mouseout',()=>l.setStyle({weight:.9,color:'#415c6b'}));}}}); // Las provincias también deben identificarse en los mapas climáticos y de peligros.
+async function makeProvince(mode){const d=await fetchData('provincias');let fill=mode==='m01';const layer=L.geoJSON(d,{renderer:outlineRenderer,style:(feature)=>({color:'#415c6b',weight:fill?.9:1,opacity:fill?.55:.6,fillColor:fill?densityColor(getDensity(feature.properties)):'#ffffff',fillOpacity:fill?.84:0,interactive:fill}),onEachFeature:(feature,l)=>{if(fill){const p=feature.properties;l.bindPopup(popup(p.PROVINCIA_SIG,[['Población',fmt(p.pob_total)],['Densidad',`${fmt(p.densidad_hab_km2,2)} hab/km²`],['Pobreza estimada',`${fmt(p.pobreza_est_2022,2)} %`],['Área',`${fmt(p.area_km2,2)} km²`]]));l.on('mouseover',()=>l.setStyle({weight:2.2,color:'#063f67'}));l.on('mouseout',()=>l.setStyle({weight:.9,color:'#415c6b'}));}}}); // Las provincias también deben identificarse en los mapas climáticos y de peligros.
 applyProvinceLabels(layer);return layer;}
 async function makeVuln(emphasis=true){const d=await fetchData('vulnerabilidad');return L.geoJSON(d,{renderer,style:(f)=>({color:emphasis?'#806c56':'#6b315d',weight:emphasis?.5:1.2,opacity:emphasis?.7:.95,fillColor:vulnColors[f.properties.VULN_CLASE]||'#ccc',fillOpacity:emphasis?.8:.07}),onEachFeature:(f,l)=>{const p=f.properties;l.bindPopup(popup(p.DISTRITO,[['Provincia',p.PROVINCIA],['Vulnerabilidad',p.VULN_CLASE],['Índice IVSE',fmt(p.IVSE_SCORE,3)],['Paredes precarias',`${fmt(p.PCT_PARED_PREC,1)} %`],['Sin agua',`${fmt(p.PCT_SIN_AGUA,1)} %`],['Sin desagüe',`${fmt(p.PCT_SIN_DESAGUE,1)} %`]]));}});}
 function miningClass(p){let s=String(p.D_ESTADO||'').toLowerCase();return s.includes('cantera')?'cantera':s.includes('trámite')?'tramite':s.includes('titulado')||s.includes('titulada')?'titulado':s.includes('relaves')||s.includes('beneficio')?'beneficio':'otro'}
@@ -74,21 +93,34 @@ async function makeRivers(){const d=await fetchData('rios');return L.geoJSON(d,{
 async function makeCapitals(provOnly=false){const d=await fetchData('capitales');return L.geoJSON(d,{renderer,filter:f=>!provOnly||String(f.properties.Capital||'').toLowerCase()!=='distrital',pointToLayer:(f,ll)=>L.circleMarker(ll,{renderer,radius:provOnly?5:3,color:'#194b66',weight:1.5,fillColor:'#ffffff',fillOpacity:1}),onEachFeature:(f,l)=>{let p=f.properties;l.bindPopup(popup(p['Nombre Centro Poblado'],[['Jerarquía',p.Capital],['Provincia',p.Provincia],['Distrito',p.Distrito],['Altitud',`${fmt(p.Altitud)} m s. n. m.`]]));}})}
 async function makeCenters(){const d=await fetchData('centros_poblados');return L.geoJSON(d,{renderer,pointToLayer:(f,ll)=>L.circleMarker(ll,{renderer,radius:2,color:'#576f77',weight:0,fillColor:'#5b6f75',fillOpacity:.55}),onEachFeature:(f,l)=>{l.bindPopup(popup(f.properties['Nombre Centro Poblado'],[['Distrito',f.properties.Distrito],['Provincia',f.properties.Provincia]]));}})}
 let centersLayer=null;
-function fitCajamarca(){map.fitBounds(departmentBounds.pad(.06),{animate:true,padding:[20,20]})}
-async function prepareBoundaries(){const [dep,prov,dist]=await Promise.all(['departamento','provincias','vulnerabilidad'].map(fetchData));const b=L.geoJSON(dep,{style:{color:'#0c344c',weight:2,fill:false,opacity:.95},interactive:false});departmentBounds=b.getBounds();searchIndex=[...prov.features.map(f=>({name:f.properties.PROVINCIA_SIG,type:'Provincia',bounds:L.geoJSON(f).getBounds()})),...dist.features.map(f=>({name:f.properties.DISTRITO,sub:f.properties.PROVINCIA,type:'Distrito',bounds:L.geoJSON(f).getBounds()}))];return b;}
-async function setHazard(mode){const name=mode==='m05a'?'inundacion':'movimientos';const [metadata,img]=await fetchHaz(name);activeHazMeta={...metadata,img};const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);activeHazCanvas=ctx;activeHazard=addLayer(L.imageOverlay(`data/${name}.png`,metadata.bounds,{opacity:Number($$('#opacity').value)/100,interactive:false}));}
+function fitCajamarca(){map.invalidateSize();map.fitBounds(departmentBounds.pad(.05),{animate:false,padding:[36,36],maxZoom:9})}
+async function prepareBoundaries(){const [dep,prov,dist]=await Promise.all(['departamento','provincias','vulnerabilidad'].map(fetchData));const b=L.geoJSON(dep,{renderer:outlineRenderer,style:{color:'#0c344c',weight:2,fill:false,opacity:.95},interactive:false});departmentBounds=b.getBounds();searchIndex=[...prov.features.map(f=>({name:f.properties.PROVINCIA_SIG,type:'Provincia',bounds:L.geoJSON(f).getBounds()})),...dist.features.map(f=>({name:f.properties.DISTRITO,sub:f.properties.PROVINCIA,type:'Distrito',bounds:L.geoJSON(f).getBounds()}))];return b;}
+async function setHazard(mode){const name=mode==='m05a'?'inundacion':'movimientos';const [metadata,img]=await fetchHaz(name);activeHazMeta={...metadata,img};const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);activeHazCanvas=ctx;activeHazard=addLayer(L.imageOverlay(`data/${name}.png`,metadata.bounds,{opacity:Number($('#opacity').value)/100,interactive:false,pane:'rasterPane'}));}
 function sampleHazard(latlng){if(!activeHazCanvas||!activeHazMeta)return;const b=activeHazMeta.bounds;const x=Math.floor((latlng.lng-b[0][1])/(b[1][1]-b[0][1])*activeHazCanvas.canvas.width);const y=Math.floor((b[1][0]-latlng.lat)/(b[1][0]-b[0][0])*activeHazCanvas.canvas.height);if(x<0||y<0||x>=activeHazCanvas.canvas.width||y>=activeHazCanvas.canvas.height)return;const pix=activeHazCanvas.getImageData(x,y,1,1).data;if(pix[3]===0)return;let found=null;for(const [code,rgb] of Object.entries(activeHazMeta.classes)){if(rgb[0]===pix[0]&&rgb[1]===pix[1]&&rgb[2]===pix[2]){found=code;break;}}if(found===null)return;const title=hazardNames[current]?.[found]||'Sin clasificación';L.popup({maxWidth:275}).setLatLng(latlng).setContent(popup(`Susceptibilidad: ${title}`,[['Clase de origen','GRIDCODE '+found],['Coordenadas',`${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}`],['Resolución web','180 m aprox.'],['Precisión','Consultar polígono original para decisiones locales']])).openOn(map);}
 async function setClimate(mode){
   const name=mode==='m04'?'precipitacion':'anomalias';
-  const r=await fetch(`data/${name}-grid.json`);
+  const [r,image] = await Promise.all([
+    fetch(`data/${name}-grid.json`),
+    new Promise((resolve,reject)=>{
+      const img=new Image();
+      img.onload=()=>resolve(img);
+      img.onerror=()=>reject(new Error(`La imagen geográfica ${name}.png no se pudo cargar`));
+      img.src=`data/${name}.png`;
+    })
+  ]);
   if(!r.ok)throw new Error(`No se pudo cargar el ráster climático ${name}`);
   const grid=await r.json();
+  if(!Array.isArray(grid.bounds)||image.naturalWidth===0)throw new Error('Metadatos climáticos incompletos');
   activeClimateGrid=grid;
-  activeClimateOverlay=addLayer(L.imageOverlay(`data/${name}.png`,grid.bounds,{opacity:Number($$('#opacity').value)/100,interactive:false}));
+  activeClimateOverlay=addLayer(L.imageOverlay(image.src,grid.bounds,{
+    opacity:Number($('#opacity').value)/100,
+    interactive:false,
+    pane:'rasterPane'
+  }));
 }
 async function makeIsohyets(){
  const d=await fetchData('isoyetas');
- return L.geoJSON(d,{renderer,style:{color:'#1e5278',weight:1.55,opacity:.85,fill:false},onEachFeature:(f,l)=>{
+ return L.geoJSON(d,{renderer:outlineRenderer,style:{color:'#1e5278',weight:1.55,opacity:.85,fill:false},onEachFeature:(f,l)=>{
   l.bindPopup(popup(`Isoyeta de ${fmt(f.properties.mm)} mm`,[['Variable','Precipitación acumulada enero–abril de 2017'],['Fuente','SENAMHI · PISCOp v3.0'],['Intervalo','200 mm']]));
  }});
 }
@@ -123,10 +155,11 @@ async function showMode(mode,rebuildToggles=true){if(!modes[mode])return;const i
 // La lámina se abre desde los botones visibles fuera del área cartográfica.
  $$ ('#map-status').classList.remove('loading');$$('#map-status').textContent=mode.startsWith('m05')?'Haz clic sobre una zona coloreada para consultar su categoría de susceptibilidad.':mode.startsWith('m04')?'Haz clic sobre Cajamarca para consultar el valor climático estimado en esa ubicación.':'Haz clic sobre las entidades para consultar sus atributos.';
  map.invalidateSize();
- }catch(error){console.error(error);$$('#map-status').textContent='No se pudo cargar una capa. Abre el sitio mediante un servidor web o GitHub Pages.';}
+ requestAnimationFrame(()=>{if(id===switchId)fitCajamarca()});
+ }catch(error){console.error(error);$('#map-status').classList.remove('loading');$('#map-status').textContent='Error de capa SIG: '+(error?.message||'No se pudo cargar el archivo')+'. Prueba con Ver lámina.';}
 }
 $$('#mapnav').addEventListener('click',()=>{});
-$$('#basemap-select').addEventListener('change',e=>{map.removeLayer(baseVisible);baseVisible=tiles[e.target.value];baseVisible.addTo(map);baseVisible.bringToBack();});
+$('#basemap-select').addEventListener('change',e=>{basemapErrors=0;map.removeLayer(baseVisible);baseVisible=tiles[e.target.value]||tiles.local;baseVisible.addTo(map);if(baseVisible!==tiles.local)baseVisible.bringToBack();});
 $$('#opacity').addEventListener('input',e=>{$$('#opacity-number').textContent=`${e.target.value} %`;if(activeHazard)activeHazard.setOpacity(e.target.value/100);if(activeClimateOverlay)activeClimateOverlay.setOpacity(e.target.value/100);});
 $$('#reset-btn').addEventListener('click',fitCajamarca);
 $$('#zoomplus').addEventListener('click',()=>map.zoomIn());$$('#zoomminus').addEventListener('click',()=>map.zoomOut());
@@ -138,5 +171,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $$('#clear-selection').addEventListener('click',()=>map.closePopup());
 $$('#download-btn').addEventListener('click',()=>{const datasets={m01:'provincias',m02a:'agricultura',m02b:'mineria',m03:'vulnerabilidad',m05a:null,m05b:null,m04:null,m04b:null};const n=datasets[current];if(n){const a=document.createElement('a');a.href=`data/${n}.geojson`;a.download=`cajamarca_${n}.geojson`;a.click()}else if(current.startsWith('m05')){const a=document.createElement('a');a.href=`data/${current==='m05a'?'inundacion':'movimientos'}.png`;a.download=`cajamarca_susceptibilidad_${current}.png`;a.click()}else if(current.startsWith('m04')){const file=current==='m04'?'PPT_CAJ_2017_FINAL.tif':'ANOMALIA_CAJ_ESTADISTICAS.tif';const a=document.createElement('a');a.href=`assets/sig/${file}`;a.download=file;a.click();}else sourceSheet();});
 $$('#search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase('es-PE');const matches=q.length>=2?searchIndex.filter(x=>`${x.name} ${x.sub||''}`.toLowerCase().includes(q)).slice(0,8):[];$$('#search-results').innerHTML=matches.map((x,i)=>`<div class="search-result" data-search="${i}"><strong>${esc(x.name)}</strong><small>${esc(x.type)}${x.sub?' · '+esc(x.sub):''}</small></div>`).join('');$$('#search-results').querySelectorAll('[data-search]').forEach(el=>el.addEventListener('click',()=>{let x=matches[Number(el.dataset.search)];map.fitBounds(x.bounds.pad(.15),{maxZoom:11});$$('#search').value=x.name;$$('#search-results').innerHTML='';}));});
-nav();setToggleOptions(current);updateHeader(current);metrics(current);setLegend(current);showMode(current,false).then(fitCajamarca);
+nav();setToggleOptions(current);updateHeader(current);metrics(current);setLegend(current);showMode(current,false);
 })();
