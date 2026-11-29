@@ -4,6 +4,10 @@
    No es un modelo de riesgo ni sustituye capas SIG originales. */
 (() => {
 'use strict';
+window.addEventListener('error', e => {
+  const m=document.getElementById('map-status');
+  if(m) m.textContent='Error de inicialización: '+(e.message||'Error desconocido')+'. Verifica el código del visor.';
+});
 const $$=(s)=>document.querySelector(s);
 const esc=(s)=>String(s??'—').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const fmt=(v,d=0)=>Number.isFinite(Number(v))?Number(v).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
@@ -57,8 +61,9 @@ for (const name of ['light','osm','sat']) {
 
 // Escala gráfica métrica para consultas cartográficas.
 L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:100}).addTo(map);
-const renderer=L.canvas({padding:.25});
-const outlineRenderer=L.svg({padding:.3});
+// Leaflet elige el renderer compatible con cada navegador; no forzar SVG/Canvas.
+const renderer=undefined;
+const outlineRenderer=undefined;
 let departmentBounds=L.latLngBounds([[-8.86,-79.90],[-5.02,-77.43]]);
 const addLayer=(layer)=>{if(layer){layer.addTo(map);currentLayers.push(layer);}return layer;};
 const clearLayers=()=>{currentLayers.forEach(l=>{try{if(l instanceof L.Control)map.removeControl(l);else map.removeLayer(l)}catch(e){console.warn('No se retiró capa',e)}});currentLayers=[];activeHazard=null;activeHazMeta=null;activeHazCanvas=null;activeClimateOverlay=null;activeClimateGrid=null;capitalLayer=null;selection=null;};
