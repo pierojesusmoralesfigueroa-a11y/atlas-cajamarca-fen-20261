@@ -37,6 +37,8 @@ const tiles={
 };
 // Base local sin terceros: evita los mosaicos incompletos de OpenStreetMap.
 baseVisible=tiles.local.addTo(map);
+// Evita que el navegador restaure la selección OSM fallida de una sesión anterior.
+document.getElementById('basemap-select').value='local';
 map.createPane('rasterPane');
 map.getPane('rasterPane').style.zIndex = 350;
 map.getPane('rasterPane').style.pointerEvents = 'none';
