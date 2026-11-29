@@ -32,6 +32,8 @@ let current=modes[selectedRaw]?selectedRaw:'m01',switchId=0,baseVisible=null,cur
 const cache={};
 const fetchData=(name)=>cache[name]||(cache[name]=fetch(`data/${name}.geojson`).then(r=>{if(!r.ok)throw Error(`No se pudo leer ${name}`);return r.json()}));
 const fetchHaz=(name)=>Promise.all([fetch(`data/${name}.json`).then(r=>r.json()),new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('No se cargó capa ráster'));img.src=`data/${name}.png`;})]);
+// Inicializar la interfaz ANTES de las capas: un fallo cartográfico no debe ocultar el menú.
+nav();setToggleOptions(current);updateHeader(current);metrics(current);setLegend(current);
 const map=L.map('map',{preferCanvas:true,zoomControl:false,scrollWheelZoom:true,attributionControl:true}).setView([-7.12,-78.68],8);
 const tiles={
  local:L.layerGroup(),
@@ -178,5 +180,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $$('#clear-selection').addEventListener('click',()=>map.closePopup());
 $$('#download-btn').addEventListener('click',()=>{const datasets={m01:'provincias',m02a:'agricultura',m02b:'mineria',m03:'vulnerabilidad',m05a:null,m05b:null,m04:null,m04b:null};const n=datasets[current];if(n){const a=document.createElement('a');a.href=`data/${n}.geojson`;a.download=`cajamarca_${n}.geojson`;a.click()}else if(current.startsWith('m05')){const a=document.createElement('a');a.href=`data/${current==='m05a'?'inundacion':'movimientos'}.png`;a.download=`cajamarca_susceptibilidad_${current}.png`;a.click()}else if(current.startsWith('m04')){const file=current==='m04'?'PPT_CAJ_2017_FINAL.tif':'ANOMALIA_CAJ_ESTADISTICAS.tif';const a=document.createElement('a');a.href=`assets/sig/${file}`;a.download=file;a.click();}else sourceSheet();});
 $$('#search').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase('es-PE');const matches=q.length>=2?searchIndex.filter(x=>`${x.name} ${x.sub||''}`.toLowerCase().includes(q)).slice(0,8):[];$$('#search-results').innerHTML=matches.map((x,i)=>`<div class="search-result" data-search="${i}"><strong>${esc(x.name)}</strong><small>${esc(x.type)}${x.sub?' · '+esc(x.sub):''}</small></div>`).join('');$$('#search-results').querySelectorAll('[data-search]').forEach(el=>el.addEventListener('click',()=>{let x=matches[Number(el.dataset.search)];map.fitBounds(x.bounds.pad(.15),{maxZoom:11});$$('#search').value=x.name;$$('#search-results').innerHTML='';}));});
-nav();setToggleOptions(current);updateHeader(current);metrics(current);setLegend(current);showMode(current,false);
+showMode(current,false);
 })();
