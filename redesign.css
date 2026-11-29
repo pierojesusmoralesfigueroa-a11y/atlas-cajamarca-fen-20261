@@ -1,0 +1,80 @@
+/* Atlas Cajamarca 2.0 | diseño cartográfico académico */
+:root{--navy:#073a56;--blue:#156d92;--teal:#138f98;--paper:#f0f4f6;--text:#17394c;--muted:#687f8b;--line:#dfe8ed}
+body{font-family:"Segoe UI",Arial,sans-serif;background:#eef3f5;font-size:13px}
+.app{min-height:560px;height:100dvh;background:#eef3f5}
+.sidebar{width:254px;background:#fff;color:#17394c;box-shadow:none;border-right:1px solid #dce7ed}
+.brand{padding:19px 16px 20px;background:linear-gradient(135deg,#07354f,#0c5570);border-bottom:0;gap:10px;min-height:109px}
+.brandmark{width:46px;height:46px;border-radius:9px;font-size:12px;letter-spacing:0;border-color:#ffffff62}
+.brandname{font-size:19px;font-family:Georgia,"Times New Roman",serif;line-height:1.12;margin-top:4px}
+.brandmeta{font-size:10px;color:#cee2e9}
+.eyebrow{font-size:8px;letter-spacing:1.05px;color:#b5ebed}
+.side-scroll{padding:17px 11px 18px}
+.nav-title{font-size:9px;padding:3px 11px 9px;color:#638298;letter-spacing:1.45px}
+.mapnav{gap:3px}
+.nav-item{padding:9px 10px;min-height:49px;color:#254b60;border-radius:8px;gap:9px;border:1px solid transparent;transition:background .12s,border-color .12s}
+.nav-item:hover{background:#f0f6f8}
+.nav-item.active{background:#e8f3f7;border-color:#bedbe6;box-shadow:inset 3px 0 #13879d}
+.nav-number{width:34px;height:34px;color:#54778a;background:#eaf0f3;border:1px solid #dce9ef;border-radius:7px;font-size:11px}
+.nav-item.active .nav-number{background:#0b6989;border-color:#0b6989;color:white}
+.nav-label{font-size:12px;font-weight:750;letter-spacing:.015em}
+.nav-kicker{font-size:10px;color:#6f8995;margin-top:2px}
+.panel{margin-top:14px;background:#f5f8fa;border:1px solid #e0e8ed;padding:13px 12px;border-radius:10px}
+.panel-title{color:#28536a;margin-bottom:10px;font-size:11px}
+.layer-toggle{color:#325567;font-size:11px}.layer-toggle input{accent-color:#0b8ca0}
+.muted-title{color:#678898;margin-top:14px}
+.panel select{background:#fff;border-color:#cedfe7;color:#2d5264;border-radius:7px;font-size:12px}
+.opacity-wrap label{color:#507081}
+.method{margin-top:12px;padding:12px;border-left:3px solid #23a5a4;background:#f0f7f8;border-radius:0 7px 7px 0}
+.method-title{color:#146a7a;font-size:9px}
+.method p{color:#537181;font-size:11px;line-height:1.45;margin:6px 0 0}
+.sidebar-footer{background:#f5f9fa;border-top:1px solid #e1eaee;padding:10px 15px;font-size:9px;line-height:1.45;color:#5b8191}
+.live-dot{background:#1a9c96}
+.content{min-width:0;background:#edf2f5}
+.topbar{background:linear-gradient(100deg,#083b58,#0d5771);border-bottom:3px solid #1c91a3;color:white;padding:14px 19px;min-height:82px;gap:15px}
+.topbar h1{font-family:Georgia,"Times New Roman",serif;color:#fff;font-weight:700;font-size:23px;line-height:1.12;margin:4px 0}
+.topbar p{color:#c3dce3;font-size:11px}
+.top-overline{font-size:9px;color:#87d7df;letter-spacing:1.55px}
+.header-actions{gap:7px}
+.action{background:#ffffff12;border:1px solid #ffffff4e;border-radius:7px;padding:10px 11px;color:#f7fcfc;font-size:11px}
+.action:hover{background:#ffffff2d}
+.action.primary{background:#e7b768;color:#203f4e;border-color:#e7b768}
+.action.primary:hover{background:#ffce78;border-color:#ffce78}
+.atlas-body{background:#edf2f5}
+.map-column{flex:1;min-width:0;background:#edf2f5}
+.map-wrap{flex:1;min-height:320px;margin:12px 9px 0 12px;background:#f4f8fa;border:1px solid #d6e4eb;border-radius:10px;box-shadow:0 3px 11px #1a496218;overflow:hidden}
+.map-wrap #map{background:#f5f8fa}
+.map-top-chip{top:13px;left:13px;padding:8px 12px;background:#fff;border:1px solid #dce7ee;box-shadow:0 4px 12px #183b4c20;color:#194e65;border-radius:7px;font-size:10px}
+.map-tools{top:13px;right:13px;gap:5px}
+.map-tools button{width:34px;height:34px;border-radius:7px;color:#214b61;font-size:18px;background:#fff}
+.map-status{bottom:27px;left:13px;background:#ffffffed;color:#2c566a;border:1px solid #d7e6ed;font-size:10px;padding:8px 11px;line-height:1.35;max-width:360px;box-shadow:0 3px 11px #1b465723}
+.map-footer-note{display:none}
+.locator-inset{bottom:19px;right:13px;width:108px;padding:4px;border-radius:6px;box-shadow:0 3px 13px #254b5b27}
+.locator-inset img{height:72px;object-fit:cover}.locator-inset span{font-size:8px}
+.leaflet-control-scale{margin-bottom:11px!important;margin-left:12px!important}
+.leaflet-control-scale-line{background:#ffffffdb!important;border:2px solid #284f68!important;border-top:0!important;color:#284f68!important;font-size:10px!important}
+.leaflet-tooltip.region-label{font-family:"Segoe UI",Arial,sans-serif;font-size:10px;color:#20455c;background:#fffffff0;border:1px solid #ffffff77;border-radius:3px;box-shadow:0 1px 4px #0001;padding:2px 4px}
+.bottom-story{margin:0 9px 0 12px;background:#fff;border:1px solid #d6e4eb;border-top:0;border-radius:0 0 10px 10px;min-height:76px;padding:13px 15px;gap:12px}
+.story-tag{font-size:9px;min-width:105px;color:#0a7a90;letter-spacing:1.3px}
+.story-copy{font-size:11px;color:#4a6a7c;line-height:1.55}
+.story-actions button{background:#edf6f9;border:1px solid #d2e6ed;border-radius:7px;color:#0b6889;padding:9px;font-size:10px}
+.inspector{width:271px;background:#f5f8fa;border-left:1px solid #dce7ed;padding:12px 11px 20px}
+.info-panel{background:#fff;border:1px solid #e0e9ee;border-radius:9px;margin-bottom:10px;padding:12px;box-shadow:none}
+.section-head{font-size:9px;color:#2d596d;letter-spacing:1.15px;padding-bottom:9px}
+.key-metrics{gap:8px;padding-top:10px}
+.metric{min-height:69px;background:#f6fafb;border:1px solid #e7eff2;border-radius:7px;padding:10px 8px}
+.metric strong{font-family:"Segoe UI",Arial,sans-serif;font-size:18px;letter-spacing:-.6px;color:#094f71;font-weight:780}
+.metric label{font-size:10px;color:#67808d;margin-top:4px}
+.legend-title{font-size:11px;color:#284c60;margin:8px 0 10px}
+.legend-item{font-size:11px;margin:7px 0;gap:9px;color:#354f5e}
+.legend-color{width:28px;height:15px;border-radius:2px;border:1px solid #64828f33}
+.legend-footer{font-size:10px;line-height:1.45;margin-top:8px;padding-top:8px}
+.search-panel input{font-size:12px;padding:9px;margin-top:11px}
+.info-panel p,.original-link{font-size:10px;line-height:1.55}
+.modal-content{background:#f6f9fa;border-radius:10px}
+.modal-header{background:#073e5b;color:#fff;border-bottom:0}
+.modal-header strong{color:#fff}.modal-header .eyebrow{color:#a1dce6}.modal-header button{color:#fff}
+.modal-pdf{background:#e7b768;color:#244758;font-weight:700}
+@media(max-width:1280px){.sidebar{width:231px}.inspector{width:245px}.topbar h1{font-size:20px}.action{padding:9px}.bottom-story{gap:8px}.story-tag{min-width:86px}}
+@media(max-width:1050px){.sidebar{width:218px}.inspector{width:228px}.topbar{padding:10px 12px}.topbar h1{font-size:19px}.topbar p{font-size:10px}.header-actions{gap:3px}.action{font-size:10px}.brandname{font-size:17px}.map-status{max-width:280px}}
+@media(max-width:850px){.app{min-height:0}.sidebar{position:fixed;width:min(300px,88vw);box-shadow:14px 0 32px #14394a50}.topbar{min-height:71px;padding:10px}.topbar h1{font-size:17px}.topbar p{font-size:10px}.top-overline{font-size:8px}.map-wrap{margin:8px 8px 0;min-height:310px}.bottom-story{margin:0 8px;min-height:60px;padding:10px 11px}.inspector{width:100%;height:215px;gap:8px;padding:8px}.info-panel{width:235px;margin:0}.map-status{bottom:13px;left:8px;max-width:230px}.locator-inset{display:none}.story-copy{font-size:10px}.modal-content{inset:3% 2%}}
+@media(max-width:450px){.topbar h1{font-size:15px}.topbar p{font-size:9px}.topbar .top-overline{font-size:7px}.map-status{bottom:12px;left:8px;font-size:9px;max-width:220px}.info-panel{width:220px}.bottom-story{padding:9px}.story-copy{font-size:10px}.map-tools button{width:32px;height:32px}}
