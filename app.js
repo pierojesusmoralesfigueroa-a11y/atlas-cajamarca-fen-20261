@@ -41,10 +41,10 @@ const tiles={
  osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}),
  sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:18})
 };
-// Base local sin terceros: evita los mosaicos incompletos de OpenStreetMap.
-baseVisible=tiles.local.addTo(map);
+// Fondo CARTO claro predeterminado, con cartografía local de respaldo cuando fallen las teselas.
+baseVisible=tiles.light.addTo(map);
 // Evita que el navegador restaure la selección OSM fallida de una sesión anterior.
-document.getElementById('basemap-select').value='local';
+document.getElementById('basemap-select').value='light';
 map.createPane('rasterPane');
 map.getPane('rasterPane').style.zIndex = 350;
 map.getPane('rasterPane').style.pointerEvents = 'none';
@@ -52,7 +52,7 @@ let basemapErrors=0;
 for (const name of ['light','osm','sat']) {
   tiles[name].on('tileerror',()=>{
     if (baseVisible!==tiles[name])return;
-    if(++basemapErrors>=2){
+    if(++basemapErrors>=8){
       map.removeLayer(baseVisible);
       baseVisible=tiles.local.addTo(map);
       document.getElementById('basemap-select').value='local';
@@ -104,7 +104,7 @@ async function makeCenters(){const d=await fetchData('centros_poblados');return 
 let centersLayer=null;
 function fitCajamarca(){map.invalidateSize();map.fitBounds(departmentBounds.pad(.05),{animate:false,padding:[36,36],maxZoom:9})}
 async function prepareBoundaries(){const [dep,prov,dist]=await Promise.all(['departamento','provincias','vulnerabilidad'].map(fetchData));const b=L.geoJSON(dep,{renderer:outlineRenderer,style:{color:'#0c344c',weight:2,fill:false,opacity:.95},interactive:false});departmentBounds=b.getBounds();searchIndex=[...prov.features.map(f=>({name:f.properties.PROVINCIA_SIG,type:'Provincia',bounds:L.geoJSON(f).getBounds()})),...dist.features.map(f=>({name:f.properties.DISTRITO,sub:f.properties.PROVINCIA,type:'Distrito',bounds:L.geoJSON(f).getBounds()}))];return b;}
-async function setHazard(mode){const name=mode==='m05a'?'inundacion':'movimientos';const [metadata,img]=await fetchHaz(name);activeHazMeta={...metadata,img};const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);activeHazCanvas=ctx;activeHazard=addLayer(L.imageOverlay(`data/${name}.png`,metadata.bounds,{opacity:Number($('#opacity').value)/100,interactive:false,pane:'rasterPane'}));}
+async function setHazard(mode){const name=mode==='m05a'?'inundacion':'movimientos';const [metadata,img]=await fetchHaz(name);activeHazMeta={...metadata,img};const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);activeHazCanvas=ctx;activeHazard=addLayer(L.imageOverlay(`data/${name}.png`,metadata.bounds,{opacity:Number($$('#opacity').value)/100,interactive:false,pane:'rasterPane'}));}
 function sampleHazard(latlng){if(!activeHazCanvas||!activeHazMeta)return;const b=activeHazMeta.bounds;const x=Math.floor((latlng.lng-b[0][1])/(b[1][1]-b[0][1])*activeHazCanvas.canvas.width);const y=Math.floor((b[1][0]-latlng.lat)/(b[1][0]-b[0][0])*activeHazCanvas.canvas.height);if(x<0||y<0||x>=activeHazCanvas.canvas.width||y>=activeHazCanvas.canvas.height)return;const pix=activeHazCanvas.getImageData(x,y,1,1).data;if(pix[3]===0)return;let found=null;for(const [code,rgb] of Object.entries(activeHazMeta.classes)){if(rgb[0]===pix[0]&&rgb[1]===pix[1]&&rgb[2]===pix[2]){found=code;break;}}if(found===null)return;const title=hazardNames[current]?.[found]||'Sin clasificación';L.popup({maxWidth:275}).setLatLng(latlng).setContent(popup(`Susceptibilidad: ${title}`,[['Clase de origen','GRIDCODE '+found],['Coordenadas',`${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}`],['Resolución web','180 m aprox.'],['Precisión','Consultar polígono original para decisiones locales']])).openOn(map);}
 async function setClimate(mode){
   const name=mode==='m04'?'precipitacion':'anomalias';
@@ -122,7 +122,7 @@ async function setClimate(mode){
   if(!Array.isArray(grid.bounds)||image.naturalWidth===0)throw new Error('Metadatos climáticos incompletos');
   activeClimateGrid=grid;
   activeClimateOverlay=addLayer(L.imageOverlay(image.src,grid.bounds,{
-    opacity:Number($('#opacity').value)/100,
+    opacity:Number($$('#opacity').value)/100,
     interactive:false,
     pane:'rasterPane'
   }));
@@ -165,10 +165,10 @@ async function showMode(mode,rebuildToggles=true){if(!modes[mode])return;const i
  $$ ('#map-status').classList.remove('loading');$$('#map-status').textContent=mode.startsWith('m05')?'Haz clic sobre una zona coloreada para consultar su categoría de susceptibilidad.':mode.startsWith('m04')?'Haz clic sobre Cajamarca para consultar el valor climático estimado en esa ubicación.':'Haz clic sobre las entidades para consultar sus atributos.';
  map.invalidateSize();
  requestAnimationFrame(()=>{if(id===switchId)fitCajamarca()});
- }catch(error){console.error(error);$('#map-status').classList.remove('loading');$('#map-status').textContent='Error de capa SIG: '+(error?.message||'No se pudo cargar el archivo')+'. Prueba con Ver lámina.';}
+ }catch(error){console.error(error);$$('#map-status').classList.remove('loading');$$('#map-status').textContent='Error de capa SIG: '+(error?.message||'No se pudo cargar el archivo')+'. Prueba con Ver lámina.';}
 }
 $$('#mapnav').addEventListener('click',()=>{});
-$('#basemap-select').addEventListener('change',e=>{basemapErrors=0;map.removeLayer(baseVisible);baseVisible=tiles[e.target.value]||tiles.local;baseVisible.addTo(map);if(baseVisible!==tiles.local)baseVisible.bringToBack();});
+$$('#basemap-select').addEventListener('change',e=>{basemapErrors=0;map.removeLayer(baseVisible);baseVisible=tiles[e.target.value]||tiles.local;baseVisible.addTo(map);if(baseVisible!==tiles.local)baseVisible.bringToBack();});
 $$('#opacity').addEventListener('input',e=>{$$('#opacity-number').textContent=`${e.target.value} %`;if(activeHazard)activeHazard.setOpacity(e.target.value/100);if(activeClimateOverlay)activeClimateOverlay.setOpacity(e.target.value/100);});
 $$('#reset-btn').addEventListener('click',fitCajamarca);
 $$('#zoomplus').addEventListener('click',()=>map.zoomIn());$$('#zoomminus').addEventListener('click',()=>map.zoomOut());
